@@ -1,6 +1,6 @@
 import type { Ctx } from "../context.ts";
 import type { Db } from "../db.ts";
-import { displayNumber, telFromTyped } from "../applink/address.ts";
+import { displayNumber, numberForSms, telFromTyped } from "../applink/address.ts";
 import { clean, shortName, sms } from "./texts.ts";
 import { queueSms } from "./outbox.ts";
 
@@ -158,7 +158,7 @@ export function addContact(
     address: guardian.subscriber_id,
     personId: guardian.id,
     purpose: "invite",
-    body: sms.invite({ member: displayName(member), number: displayNumber(member.subscriber_id) }),
+    body: sms.invite({ member: displayName(member), number: numberForSms(member.subscriber_id) }),
   });
   ctx.bus.publish({ type: "people", id: member.id, summary: "contact added" });
   const contact = contactsOf(ctx.db, member.id).find((c) => c.guardian_id === guardian.id)!;

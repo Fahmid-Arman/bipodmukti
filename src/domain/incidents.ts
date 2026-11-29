@@ -13,7 +13,7 @@ import { config } from "../config.ts";
 import type { Ctx } from "../context.ts";
 import type { Db } from "../db.ts";
 import { nowIso, isoIn } from "../db.ts";
-import { displayNumber } from "../applink/address.ts";
+import { displayNumber, numberForSms } from "../applink/address.ts";
 import {
   area as getArea,
   contactsOf,
@@ -125,7 +125,7 @@ export function escalate(ctx: Ctx, inc: Incident): void {
         : sms.helpAlert({
             ref: inc.ref,
             name: displayName(member),
-            number: displayNumber(member.subscriber_id),
+            number: numberForSms(member.subscriber_id),
             need: inc.need || "other",
             place: inc.place,
             at: inc.created_at,

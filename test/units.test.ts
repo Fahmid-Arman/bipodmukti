@@ -50,6 +50,8 @@ test("SMS commands parse with or without the keyword", () => {
   assert.equal(parseSms("bipod sos").kind, "help");
   assert.equal(parseSms("BIPOD").kind, "info");
   assert.equal(parseSms("hello there").kind, "unknown");
+  assert.deepEqual(parseSms("bipod join Fazlul Karim, Rajibpur"), { kind: "join", name: "Fazlul Karim", area: "Rajibpur" });
+  assert.deepEqual(parseSms("BIPOD JOIN"), { kind: "join", name: undefined, area: undefined });
 });
 
 test("USSD shortcuts feed extra dialled digits as input", () => {

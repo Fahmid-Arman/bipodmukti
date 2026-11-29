@@ -64,3 +64,8 @@ export function displayNumber(address: string): string {
   if (isPlainBdTel(address)) return `0${address.slice(7)}`;
   return "(hidden number)";
 }
+
+/** Number to print in an SMS to family, or "" when Applink masks it. */
+export function numberForSms(address: string): string {
+  return isPlainBdTel(address) ? `0${address.slice(7)}` : "";
+}

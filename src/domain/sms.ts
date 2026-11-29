@@ -11,7 +11,7 @@
  *   BIPOD DONE <ref>              close a request
  *   BIPOD ADD <number> [name]     add a family contact
  *   BIPOD YES / BIPOD NO             accept / decline being a family contact
- *   BIPOD JOIN                    join
+ *   BIPOD JOIN [name][, area]     join (name and area help when Applink masks numbers)
  *   BIPOD STOP                    leave (also STOP, UNSUB, OFF)
  *   BIPOD STATUS, BIPOD INFO
  */
@@ -21,6 +21,8 @@ import type { Ctx } from "../context.ts";
 import {
   addContact,
   answerInvites,
+  areas,
+  personById,
   contactsOf,
   displayName,
   ensurePerson,
@@ -47,7 +49,7 @@ export type SmsCommand =
   | { kind: "add"; number: string; name?: string }
   | { kind: "accept" }
   | { kind: "decline" }
-  | { kind: "join"; area?: string }
+  | { kind: "join"; name?: string; area?: string }
   | { kind: "stop" }
   | { kind: "status" }
   | { kind: "info" }
@@ -119,8 +121,10 @@ export function parseSms(text: string, keyword = config.applink.keyword): SmsCom
     case "status":
     case "info":
       return { kind } as SmsCommand;
-    case "join":
-      return { kind, area: rest.join(" ") || undefined };
+    case "join": {
+      const [name, area] = rest.join(" ").split(",").map((x) => x.trim());
+      return { kind, name: name || undefined, area: area || undefined };
+    }
     default:
       return { kind: "unknown", text: words.join(" ") };
   }
@@ -210,7 +214,13 @@ export async function handleIncomingSms(ctx: Ctx, sourceAddress: string, message
       return cmd;
     }
     case "join": {
-      const result = await optIn(ctx, person, "sms-keyword", `SMS "${clean(message, 60)}"`);
+      if (cmd.name) ctx.db.run("UPDATE people SET name = ? WHERE id = ?", clean(cmd.name, 30), person.id);
+      if (cmd.area) {
+        const want = cmd.area.toLowerCase();
+        const match = areas(ctx.db).find((a) => [a.id, a.name, a.district].some((x) => x.toLowerCase().startsWith(want) || want.startsWith(x.toLowerCase())));
+        if (match) ctx.db.run("UPDATE people SET area_id = ? WHERE id = ?", match.id, person.id);
+      }
+      const result = await optIn(ctx, personById(ctx.db, person.id)!, "sms-keyword", `SMS "${clean(message, 60)}"`);
       reply(ctx, result.person, sms.welcome(), "welcome");
       return cmd;
     }

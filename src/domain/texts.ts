@@ -48,7 +48,7 @@ export function waitLabel(seconds: number): string {
 
 export const sms = {
   helpAlert(p: { ref: string; name: string; number: string; need: string; place: string; at: string }): string {
-    return `BipodMukti ALERT ${p.ref}: ${p.name} (${p.number}) needs ${NEED_LABEL[p.need] ?? "HELP"} at ${p.place}, ${hhmm(p.at)}. Reply ${KW} OK ${p.ref} if you can help. Emergency 999`;
+    return `BipodMukti ALERT ${p.ref}: ${p.name}${p.number ? ` (${p.number})` : ""} needs ${NEED_LABEL[p.need] ?? "HELP"} at ${p.place}, ${hhmm(p.at)}. Reply ${KW} OK ${p.ref} if you can help. Emergency 999`;
   },
 
   volunteerAlert(p: { ref: string; name: string; area: string; need: string; place: string }): string {
@@ -96,7 +96,7 @@ export const sms = {
   },
 
   invite(p: { member: string; number: string }): string {
-    return `BipodMukti: ${p.member} (${p.number}) added you as a family contact. You get an SMS if they need help in a flood or cyclone. Reply ${KW} YES to accept, ${KW} NO to decline.`;
+    return `BipodMukti: ${p.member}${p.number ? ` (${p.number})` : ""} added you as a family contact. You get an SMS if they need help in a flood or cyclone. Reply ${KW} YES to accept, ${KW} NO to decline.`;
   },
 
   inviteAccepted(p: { guardian: string }): string {
