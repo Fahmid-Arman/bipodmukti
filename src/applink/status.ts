@@ -42,6 +42,8 @@ const CLASSES: Record<string, StatusClass> = {
   E1326: "user-state",
   E1342: "user-state",
   E1343: "user-state",
+  // Seen live in Limited Production, not in the published table.
+  E1951: "user-state",
 
   E1318: "transient",
   E1319: "transient",
@@ -89,6 +91,8 @@ export function explain(statusCode: string | undefined): string {
       return "Number is blacklisted for this app";
     case "E1343":
       return "Number is not whitelisted (Limited Production)";
+    case "E1951":
+      return "Number not subscribed to the app, or a plain number sent to a masked app";
     case "E1850":
       return "Wrong OTP";
     case "E1851":
