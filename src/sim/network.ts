@@ -32,6 +32,8 @@ interface SimSms {
 
 interface Phone {
   address: string;
+  /** Bumped on every change so pages can ignore out-of-order updates. */
+  v: number;
   online: boolean;
   sms: SimSms[];
   ussd: { sessionId: string; screen: string; open: boolean; waiting: boolean } | null;
@@ -52,13 +54,14 @@ function phone(address: string): Phone {
   const key = normaliseTel(address);
   let p = phones.get(key);
   if (!p) {
-    p = { address: key, online: true, sms: [], ussd: null };
+    p = { address: key, v: 0, online: true, sms: [], ussd: null };
     phones.set(key, p);
   }
   return p;
 }
 
 function changed(p: Phone): void {
+  p.v++;
   simBus.emit("phone", p.address);
 }
 
@@ -256,6 +259,7 @@ export function registerSimulator(app: FastifyInstance, ctx: Ctx): void {
     );
     return {
       address: p.address,
+      v: p.v,
       local: p.address.startsWith("tel:880") ? `0${p.address.slice(7)}` : p.address,
       name: person?.name ?? "",
       role: person ? (person.is_volunteer ? "volunteer" : person.is_member ? "member" : "family") : "new",

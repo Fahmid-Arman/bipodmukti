@@ -7,6 +7,12 @@ let info = { ussdCode: "*213*55#", keyword: "BIPOD" };
 
 const enc = (a) => encodeURIComponent(a);
 
+/** Keep only the newest state of each phone: a click's reply can arrive after a newer live update. */
+function upsert(p) {
+  const cur = phones.get(p.address);
+  if (!cur || (p.v ?? 0) >= (cur.v ?? 0)) phones.set(p.address, p);
+}
+
 /** Reference of the latest alert this phone received (alerts only, not receipts). */
 function lastRef(p) {
   for (let i = p.sms.length - 1; i >= 0; i--) {
@@ -92,7 +98,7 @@ async function act(addr, action, extra = {}) {
   else if (action === "ussd-close") p = await api(`${base}/ussd/close`, { method: "POST", body: {} });
   else if (action === "sms") p = await api(`${base}/sms`, { method: "POST", body: { text: extra.text } });
   else if (action === "clear") p = await api(`${base}/clear`, { method: "POST", body: {} });
-  if (p) { phones.set(p.address, p); render(); }
+  if (p) { upsert(p); render(); }
 }
 
 document.addEventListener("click", (e) => {
@@ -124,7 +130,7 @@ document.getElementById("pick").addEventListener("change", (e) => {
 document.getElementById("addBtn").addEventListener("click", async () => {
   try {
     const p = await api("/sim/phones", { method: "POST", body: { number: document.getElementById("newNum").value } });
-    phones.set(p.address, p);
+    upsert(p);
     if (!shown.includes(p.address)) shown.unshift(p.address);
     document.getElementById("newNum").value = "";
     render();
@@ -160,12 +166,12 @@ async function init() {
     info = await api("/api/public/info");
     document.getElementById("mode").textContent = info.mode === "simulator" ? "SIMULATOR" : info.mode === "hybrid" ? "SIMULATOR (live Applink also on)" : "LIVE APPLINK";
     const list = await api("/sim/phones");
-    list.forEach((p) => phones.set(p.address, p));
+    list.forEach(upsert);
     const byName = (n) => list.find((p) => p.name.startsWith(n))?.address;
     shown = [byName("Rahima"), byName("Karim"), byName("Rina"), byName("Jamal")].filter(Boolean);
     if (!shown.length) shown = list.slice(0, 4).map((p) => p.address);
     render();
-    BM.stream("/sim/stream", (p) => { phones.set(p.address, p); render(); });
+    BM.stream("/sim/stream", (p) => { upsert(p); render(); });
     BM.stream("/api/console/stream", BM.debounce(renderLatest, 300));
     renderLatest();
   } catch {
