@@ -104,7 +104,7 @@ export const config = {
     /** Allow the tel:all broadcast for whole-base roll calls. */
     allowBroadcast: bool("APPLINK_ALLOW_BROADCAST", false),
     /** Price disclosure shown before any subscription. */
-    subscriptionTerms: env("SUBSCRIPTION_TERMS", "Free during the pilot")!,
+    subscriptionTerms: env("SUBSCRIPTION_TERMS", "1 BDT/day; SMS may be charged")!,
     endpoints: {
       smsSend: serviceUrl("APPLINK_SMS_SEND_URL", "/sms/send"),
       ussdSend: serviceUrl("APPLINK_USSD_SEND_URL", "/ussd/send"),

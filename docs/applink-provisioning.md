@@ -1,17 +1,17 @@
 # Applink provisioning sheet for BipodMukti
 
-## Current status (23 Nov 2026)
+## Current status (checked in the portal 29 Nov 2026)
 
 | Item | Value |
 |---|---|
 | SP account | `codekarkhana`, approval requested 23 Nov 00:26 |
-| Application | **BipodSafe**, `APP_019173`, Pending Approval (app names must be 4 to 9 characters) |
+| Application | **BipodSafe**, `APP_019173`, approved for testing 26 Nov (Limited Production; app names must be 4 to 9 characters) |
 | APIs on the app | SMS and Subscription (OTP based subscription allowed). USSD requested from Applink: every USSD keyword on service code 213 showed as unavailable in the portal |
-| SMS | shortcode `21213`, keyword `bipod` (`bm` was taken), sender name `BipodSafe`, delivery reports on, no charging |
-| Subscription | notification URL set, no charging, broadcast limit 9999/day |
-| Allowed hosts | `74.220.52.132` (Render Singapore, current) and `103.72.212.60` (dev laptop); asked Applink to allow `74.220.52.0/24` and `74.220.60.0/24` |
+| SMS | shortcode `21213`, keyword `bipod` (`bm` was taken), MO and MT SMS enabled, receive URL `/api/applink/sms/receive`. Charging is ON: 2.00 BDT to the subscriber for each MO and each MT SMS (we created the app with no charging; the portal now shows this) |
+| Subscription | notification URL `/api/applink/subscription/notify`, notifications ON, OTP-based subscription ON, USSD subscription OFF, no free trial. Charging ON: 1.00 BDT daily to the subscriber. Broadcast limit 9999/day. Subscribe by SMS: `START BipodSafe` to 21213 (Applink, 29 Nov) |
+| Allowed hosts | `74.220.52.132,103.72.212.60` (Render Singapore and dev laptop; ranges are not supported) |
 | Whitelisted test number | `8801403098070` |
-| Read-only for us | number masking and advertisements are ON; asked Applink to switch both off |
+| Read-only for us | number masking, advertisements and automatic content governance are ON; asked Applink to switch masking and ads off |
 | Callback host | `https://bipodmukti.onrender.com` |
 
 What to enter at **user.applink.com.bd → API → Create New App**, and what to set in `.env` afterwards.
@@ -44,7 +44,7 @@ What to enter at **user.applink.com.bd → API → Create New App**, and what to
 | MO (receive) URL | `https://<host>/api/applink/sms/receive` |
 | Delivery report URL | `https://<host>/api/applink/sms/report` |
 | MO enabled | Yes |
-| Charging | Free to the subscriber |
+| Charging | Set by Applink: 2.00 BDT to the subscriber per MO and per MT SMS (we asked for none) |
 
 ## USSD
 
@@ -52,15 +52,15 @@ What to enter at **user.applink.com.bd → API → Create New App**, and what to
 |---|---|
 | USSD code | assigned by Applink, put it in `APPLINK_USSD_CODE` |
 | Receive URL | `https://<host>/api/applink/ussd/receive` |
-| Charging | Free to the subscriber |
+| Charging | Not set (USSD is paused by Applink) |
 
 ## Subscription
 
 | Field | Value |
 |---|---|
 | Notification URL | `https://<host>/api/applink/subscription/notify` |
-| Frequency | Monthly |
-| Charging | Free during the pilot (paid "Family Shield" plan comes after the pilot; see the proposal) |
+| Frequency | Daily |
+| Charging | 1.00 BDT per day to the subscriber. Organisers: "the service cannot be free", even for testing. `SUBSCRIPTION_TERMS` must say the same |
 
 ## After approval
 

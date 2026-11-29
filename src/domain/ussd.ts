@@ -113,7 +113,7 @@ function ussdConsent(): string {
   return `Join BipodMukti (${clean(config.applink.subscriptionTerms, 30)}). Family gets an SMS when you check in. Stop: ${config.applink.keyword} STOP`;
 }
 
-const JOIN_SCREEN = "BipodMukti: free safety check-in for floods and cyclones.\n1 Join\n2 How it works\n0 Exit";
+const JOIN_SCREEN = "BipodMukti: safety check-in for floods and cyclones.\n1 Join\n2 How it works\n0 Exit";
 
 function shelterOf(ctx: Ctx, p: Person): string {
   return clean(getArea(ctx.db, p.area_id)?.shelter, 28) || "Nearest shelter";
