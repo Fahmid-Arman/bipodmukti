@@ -77,6 +77,9 @@ export const config = {
   databasePath: env("DATABASE_PATH", "data/bipodmukti.db")!,
   logLevel: env("LOG_LEVEL", "info")!,
 
+  /** Numbers the console's live-test tool may message (comma-separated). */
+  testNumbers: (env("TEST_NUMBERS", "") ?? "").split(",").map((x) => x.trim()).filter(Boolean),
+
   /** Coordinator console password. Unset = open console (local demo only). */
   dashboardPassword: env("DASHBOARD_PASSWORD"),
 

@@ -9,7 +9,7 @@ import type { Ctx } from "../context.ts";
 import type { Db } from "../db.ts";
 import { nowIso } from "../db.ts";
 import { displayNumber, maskTel, telFromTyped } from "../applink/address.ts";
-import { requestOtp, verifyOtp, subscriptionState, ServiceNotConfiguredError } from "../applink/client.ts";
+import { requestOtp, verifyOtp, subscriptionState, sendSms, subscribe, getChargingInfo, ServiceNotConfiguredError } from "../applink/client.ts";
 import { explain } from "../applink/status.ts";
 import { addContact, areas, contactsOf, ensurePerson, personById, type Person } from "../domain/people.ts";
 import { addEvent, escalate, incidentById, resolveIncident, type Incident } from "../domain/incidents.ts";
@@ -254,6 +254,21 @@ export function registerApi(app: FastifyInstance, ctx: Ctx): void {
   }));
 
   app.post("/api/console/health", async () => refreshBaseSize(ctx));
+
+  // Live diagnostics: one real Applink call to a whitelisted test SIM
+  // (TEST_NUMBERS only), returning Applink's exact answer.
+  app.post<{ Body: { number?: string; action?: string } }>("/api/console/test", async (req, reply) => {
+    const tel = telFromTyped(String(req.body?.number ?? ""));
+    const allowed = config.testNumbers.map((n) => telFromTyped(n)).filter(Boolean);
+    if (!tel || !allowed.includes(tel)) return bad(reply, 403, "That number is not in TEST_NUMBERS.");
+    const action = req.body?.action ?? "sms";
+    const res =
+      action === "subscribe" ? await subscribe(tel)
+      : action === "charging-info" ? await getChargingInfo([tel])
+      : action === "otp" ? await requestOtp(tel)
+      : await sendSms([tel], `BipodMukti test: Applink SMS works. To join, send BIPOD JOIN to ${config.applink.shortcode}.`);
+    return { action, statusCode: res.statusCode, statusDetail: res.statusDetail, requestId: res.requestId ?? null, body: res.body };
+  });
 
   // Which public IP(s) this server's outbound traffic uses. Applink's allowed
   // host addresses must list each one as a single address.
