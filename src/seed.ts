@@ -31,6 +31,27 @@ interface SeedPerson {
   contacts?: { number: string; relation: string; status?: string; name?: string }[];
 }
 
+/**
+ * Optional real member for the live Applink demo (DEMO_LIVE_NUMBER, a
+ * whitelisted Banglalink SIM). Their family contacts are the simulated phones,
+ * so one real handset is enough to show the full round trip.
+ */
+function liveMember(son: string, daughter: string): SeedPerson[] {
+  const number = process.env.DEMO_LIVE_NUMBER?.trim();
+  if (!number) return [];
+  return [{
+    name: process.env.DEMO_LIVE_NAME?.trim() || "Live demo member",
+    number,
+    area: "rajibpur",
+    home: "Rajibpur",
+    member: true,
+    contacts: [
+      { number: son, relation: "son", status: "active" },
+      { number: daughter, relation: "daughter", status: "active" },
+    ],
+  }];
+}
+
 /** Numbers can be overridden so the live demo uses real whitelisted SIMs. */
 const env = (k: string, d: string) => process.env[k]?.trim() || d;
 
@@ -48,6 +69,7 @@ export function demoPeople(): SeedPerson[] {
     { name: "Rina", number: daughter },
     { name: "Jamal (CPP volunteer)", number: volunteer, area: "rajibpur", volunteer: true },
 
+    ...liveMember(son, daughter),
     { name: "Abdul Malek", number: "01900000011", area: "rajibpur", home: "Kodalkati char", member: true, contacts: [{ name: "Rafiq", number: "01900000012", relation: "son", status: "active" }] },
     { name: "Nasima", number: "01900000013", area: "rajibpur", home: "Mohonganj", member: true, contacts: [{ name: "Kamal", number: "01900000014", relation: "husband", status: "active" }] },
     { name: "Fatema", number: "01900000015", area: "rajibpur", home: "Bodorpur", member: true, contacts: [{ name: "Babul", number: "01900000016", relation: "brother", status: "invited" }] },

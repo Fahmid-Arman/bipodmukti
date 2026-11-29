@@ -13,7 +13,7 @@
  *  - credentials never appear in logs or in anything sent to a browser
  */
 
-import { config, type ServiceName } from "../config.ts";
+import { config, isSimAddress, type ServiceName } from "../config.ts";
 import { classify, isRetryable, type StatusClass } from "./status.ts";
 import { normaliseTel } from "./address.ts";
 
@@ -45,6 +45,8 @@ export interface CallRecord {
   ok: boolean;
   /** Safe summary of what was sent, no credentials, no OTPs. */
   summary: string;
+  /** True when the call went to the built-in simulated network, not Applink. */
+  simulated: boolean;
 }
 
 type Observer = (record: CallRecord) => void;
@@ -70,13 +72,20 @@ function str(value: unknown, fallback = ""): string {
   return fallback;
 }
 
+/** Demo numbers go to the simulated network; everything else to Applink. */
+function endpointFor(service: ServiceName, route?: string[]): string | undefined {
+  const toSim = config.simulator && route !== undefined && route.length > 0 && route.every(isSimAddress);
+  return toSim ? config.applink.simEndpoints[service] : config.applink.endpoints[service];
+}
+
 async function post<T>(
   service: ServiceName,
   fields: WireBody,
   summary: string,
   expected: string = "S1000",
+  route?: string[],
 ): Promise<ApplinkResult<T>> {
-  const endpoint = config.applink.endpoints[service];
+  const endpoint = endpointFor(service, route);
   if (!endpoint) throw new ServiceNotConfiguredError(service);
 
   const body: WireBody = {
@@ -138,6 +147,7 @@ async function post<T>(
     durationMs: result.durationMs,
     ok: result.ok,
     summary,
+    simulated: endpoint.includes("/sim/applink/"),
   };
   for (const observe of observers) {
     try {
@@ -184,7 +194,7 @@ export function sendSms(
   if (config.applink.smsSourceAddress) fields.sourceAddress = config.applink.smsSourceAddress;
   const wantReport = opts.deliveryReport ?? config.applink.deliveryReports;
   if (wantReport) fields.deliveryStatusRequest = "1";
-  return post<SmsSendBody>("smsSend", fields, `SMS to ${addresses.length} recipient(s), ${message.length} chars`);
+  return post<SmsSendBody>("smsSend", fields, `SMS to ${addresses.length} recipient(s), ${message.length} chars`, "S1000", addresses);
 }
 
 /* ── USSD ─────────────────────────────────────────────────────────────── */
@@ -205,7 +215,7 @@ export function sendUssd(
     ussdOperation: operation,
     destinationAddress: normaliseTel(destination),
     encoding: "440",
-  }, `USSD ${operation} screen, ${message.length} chars`);
+  }, `USSD ${operation} screen, ${message.length} chars`, "S1000", [normaliseTel(destination)]);
 }
 
 /* ── Subscription ────────────────────────────────────────────────────── */
@@ -216,12 +226,12 @@ export interface SubscriptionBody {
 
 /** Opt in (action "1"). Read subscriptionStatus: REGISTERED is the state we want. */
 export function subscribe(subscriberId: string): Promise<ApplinkResult<SubscriptionBody>> {
-  return post<SubscriptionBody>("subscriptionSend", { subscriberId, action: "1" }, "Subscription register");
+  return post<SubscriptionBody>("subscriptionSend", { subscriberId, action: "1" }, "Subscription register", "S1000", [subscriberId]);
 }
 
 /** Opt out (action "0"). UNREGISTERED is success even if they were never registered. */
 export function unsubscribe(subscriberId: string): Promise<ApplinkResult<SubscriptionBody>> {
-  return post<SubscriptionBody>("subscriptionSend", { subscriberId, action: "0" }, "Subscription unregister");
+  return post<SubscriptionBody>("subscriptionSend", { subscriberId, action: "0" }, "Subscription unregister", "S1000", [subscriberId]);
 }
 
 export interface BaseSizeBody {
@@ -248,7 +258,7 @@ export function getChargingInfo(
   if (subscriberIds.length === 0 || subscriberIds.length > 10) {
     throw new Error("getChargingInfo takes 1 to 10 subscriberIds");
   }
-  return post("subscriptionChargingInfo", { subscriberIds }, `Charging info for ${subscriberIds.length}`);
+  return post("subscriptionChargingInfo", { subscriberIds }, `Charging info for ${subscriberIds.length}`, "S1000", subscriberIds);
 }
 
 /** Compare by prefix: published samples carry a trailing dot ("UNREGISTERED."). */
@@ -268,7 +278,7 @@ export function requestOtp(
 ): Promise<ApplinkResult<OtpRequestBody>> {
   const fields: WireBody = { subscriberId };
   if (meta) fields.applicationMetaData = meta;
-  return post<OtpRequestBody>("otpRequest", fields, "OTP request");
+  return post<OtpRequestBody>("otpRequest", fields, "OTP request", "S1000", [subscriberId]);
 }
 
 export interface OtpVerifyBody {
@@ -276,8 +286,9 @@ export interface OtpVerifyBody {
   subscriberId?: string;
 }
 
-export function verifyOtp(referenceNo: string, otp: string): Promise<ApplinkResult<OtpVerifyBody>> {
-  return post<OtpVerifyBody>("otpVerify", { referenceNo, otp }, "OTP verify");
+/** `routeAddress` is the number the OTP was requested for, so a demo number's code is verified by the simulator. */
+export function verifyOtp(referenceNo: string, otp: string, routeAddress?: string): Promise<ApplinkResult<OtpVerifyBody>> {
+  return post<OtpVerifyBody>("otpVerify", { referenceNo, otp }, "OTP verify", "S1000", routeAddress ? [routeAddress] : undefined);
 }
 
 /** Read a numeric string field defensively (Applink sends numbers as strings). */

@@ -67,7 +67,7 @@ function renderStats(o) {
   document.getElementById("stats").innerHTML = items
     .map(([l, n, cls]) => `<div class="stat ${cls || ""}"><div class="n">${esc(n)}</div><div class="l">${esc(l)}</div></div>`)
     .join("");
-  document.getElementById("mode").textContent = o.mode === "simulator" ? "SIMULATOR MODE" : "LIVE APPLINK";
+  document.getElementById("mode").textContent = o.mode === "simulator" ? "SIMULATOR MODE" : o.mode === "hybrid" ? "LIVE APPLINK + SIMULATOR" : "LIVE APPLINK";
   const base = o.baseSize?.baseSize;
   const code = o.health?.statusCode;
   const h = document.getElementById("health");
@@ -133,7 +133,7 @@ function renderRollCalls(list) {
 
 function renderActivity(a) {
   document.getElementById("apiFeed").innerHTML = a.applink.length
-    ? a.applink.map((c) => `<div class="line"><time>${time(c.at)}</time><span class="code ${c.ok ? "ok" : "err"}">${esc(c.statusCode)}</span><span><b>${esc(c.service)}</b> · ${esc(c.summary)} · ${c.ms} ms${c.requestId ? ` · <span class="mono">${esc(c.requestId)}</span>` : ""}${c.ok ? "" : ` · ${esc(c.meaning)}`}</span></div>`).join("")
+    ? a.applink.map((c) => `<div class="line"><time>${time(c.at)}</time><span class="code ${c.ok ? "ok" : "err"}">${esc(c.statusCode)}</span><span><span class="pill ${c.simulated ? "light" : "ok"}" style="font-size:.7rem">${c.simulated ? "SIM" : "APPLINK"}</span> <b>${esc(c.service)}</b> · ${esc(c.summary)} · ${c.ms} ms${c.requestId ? ` · <span class="mono">${esc(c.requestId)}</span>` : ""}${c.ok ? "" : ` · ${esc(c.meaning)}`}</span></div>`).join("")
     : `<div class="empty">No Applink calls yet.</div>`;
   document.getElementById("cbFeed").innerHTML = a.callbacks.length
     ? a.callbacks.map((c) => `<div class="line"><time>${time(c.at)}</time><b>${esc(c.kind)}</b><span>${esc(c.summary)}</span></div>`).join("")

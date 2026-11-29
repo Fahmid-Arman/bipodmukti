@@ -4,7 +4,7 @@
 
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { config, enabledServices } from "../config.ts";
+import { config, enabledServices, modeName } from "../config.ts";
 import type { Ctx } from "../context.ts";
 import type { Db } from "../db.ts";
 import { nowIso } from "../db.ts";
@@ -89,7 +89,7 @@ export function overview(ctx: Ctx) {
     ),
   }));
   return {
-    mode: config.simulator ? "simulator" : "applink",
+    mode: modeName(),
     services: enabledServices(),
     keyword: config.applink.keyword,
     shortcode: config.applink.shortcode,
@@ -180,7 +180,7 @@ export function registerApi(app: FastifyInstance, ctx: Ctx): void {
 
   // Public info for the landing and join pages. No secrets, no personal data.
   app.get("/api/public/info", async () => ({
-    mode: config.simulator ? "simulator" : "applink",
+    mode: modeName(),
     keyword: config.applink.keyword,
     shortcode: config.applink.shortcode,
     ussdCode: config.applink.ussdCode,
@@ -248,12 +248,29 @@ export function registerApi(app: FastifyInstance, ctx: Ctx): void {
   });
 
   app.get("/api/console/activity", async () => ({
-    applink: db.all("SELECT at, service, status_code AS statusCode, status_detail AS statusDetail, request_id AS requestId, duration_ms AS ms, ok, summary FROM api_calls ORDER BY id DESC LIMIT 40")
-      .map((r) => ({ ...r, ok: (r as { ok: number }).ok === 1, meaning: explain((r as { statusCode: string }).statusCode) })),
+    applink: db.all("SELECT at, service, status_code AS statusCode, status_detail AS statusDetail, request_id AS requestId, duration_ms AS ms, ok, summary, simulated FROM api_calls ORDER BY id DESC LIMIT 40")
+      .map((r) => ({ ...r, ok: (r as { ok: number }).ok === 1, simulated: (r as { simulated: number }).simulated === 1, meaning: explain((r as { statusCode: string }).statusCode) })),
     callbacks: db.all("SELECT at, kind, summary FROM callbacks_log ORDER BY id DESC LIMIT 40"),
   }));
 
   app.post("/api/console/health", async () => refreshBaseSize(ctx));
+
+  // Which public IP(s) this server's outbound traffic uses. Applink's allowed
+  // host addresses must list each one as a single address.
+  app.get("/api/console/egress", async () => {
+    const sources = ["https://api.ipify.org", "https://icanhazip.com", "https://checkip.amazonaws.com", "https://ifconfig.me/ip", "https://ipinfo.io/ip"];
+    const results = await Promise.all(
+      sources.map(async (u) => {
+        try {
+          const r = await fetch(u, { signal: AbortSignal.timeout(6000), headers: { "user-agent": "curl/8.0" } });
+          return { source: new URL(u).host, ip: (await r.text()).trim().slice(0, 45) };
+        } catch {
+          return { source: new URL(u).host, ip: null };
+        }
+      }),
+    );
+    return { ips: [...new Set(results.map((r) => r.ip).filter(Boolean))], results };
+  });
 
   // Live updates for the console (Server-Sent Events).
   app.get("/api/console/stream", (req, reply) => {
@@ -323,7 +340,7 @@ export function registerApi(app: FastifyInstance, ctx: Ctx): void {
     if (otp.length < 4 || otp.length > 8) return bad(reply, 400, "Enter the code from the SMS.");
     db.run("UPDATE otp_sessions SET attempts = attempts + 1 WHERE token = ?", row.token);
 
-    const res = await verifyOtp(row.reference_no, otp);
+    const res = await verifyOtp(row.reference_no, otp, row.address);
     if (!res.ok) {
       if (res.statusCode === "E1850") return bad(reply, 400, "Wrong code. Try again.");
       if (res.statusCode === "E1851" || res.statusCode === "E1855") return bad(reply, 400, "The code expired. Request a new one.");

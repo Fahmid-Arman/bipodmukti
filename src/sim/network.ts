@@ -17,7 +17,7 @@
 import { EventEmitter } from "node:events";
 import { randomInt } from "node:crypto";
 import type { FastifyInstance, FastifyReply } from "fastify";
-import { config } from "../config.ts";
+import { config, isSimAddress } from "../config.ts";
 import type { Ctx } from "../context.ts";
 import { normaliseTel, telFromTyped } from "../applink/address.ts";
 
@@ -266,12 +266,25 @@ export function registerSimulator(app: FastifyInstance, ctx: Ctx): void {
     };
   };
 
+  // In hybrid mode only the invented demo numbers are virtual phones; real
+  // numbers belong to real handsets on the Applink network.
+  const guard = (address: string, reply: FastifyReply): boolean => {
+    if (isSimAddress(normaliseTel(address))) return true;
+    reply.code(403).send({ error: "In live mode, virtual phones must use the demo numbers 0190000000XX." });
+    return false;
+  };
+
+  app.addHook("preHandler", async (req, reply) => {
+    const m = /^\/sim\/phones\/([^/]+)/.exec(req.url);
+    if (m && !guard(decodeURIComponent(m[1]), reply)) return reply;
+  });
+
   app.get("/sim/phones", async () => {
     const people = ctx.db.all<{ subscriber_id: string }>(
       "SELECT subscriber_id FROM people ORDER BY is_volunteer, is_member DESC, id LIMIT 40",
     );
-    for (const p of people) phone(p.subscriber_id);
-    return [...phones.values()].map(view);
+    for (const p of people) if (isSimAddress(p.subscriber_id)) phone(p.subscriber_id);
+    return [...phones.values()].filter((p) => isSimAddress(p.address)).map(view);
   });
 
   app.get<{ Params: { address: string } }>("/sim/phones/:address", async (req) => view(phone(req.params.address)));
@@ -279,6 +292,7 @@ export function registerSimulator(app: FastifyInstance, ctx: Ctx): void {
   app.post<{ Body: { number?: string } }>("/sim/phones", async (req, reply) => {
     const tel = telFromTyped(String(req.body?.number ?? ""));
     if (!tel) return reply.code(400).send({ error: "Enter 01XXXXXXXXX" });
+    if (!guard(tel, reply)) return reply;
     const p = phone(tel);
     changed(p);
     return view(p);

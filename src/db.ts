@@ -158,7 +158,8 @@ CREATE TABLE IF NOT EXISTS api_calls (
   request_id    TEXT,
   duration_ms   INTEGER NOT NULL,
   ok            INTEGER NOT NULL,
-  summary       TEXT NOT NULL
+  summary       TEXT NOT NULL,
+  simulated     INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE IF NOT EXISTS callbacks_log (
@@ -183,6 +184,12 @@ export class Db {
     if (path !== ":memory:") mkdirSync(dirname(path), { recursive: true });
     this.raw = new DatabaseSync(path);
     this.raw.exec(SCHEMA);
+    // Columns added after the first release.
+    try {
+      this.raw.exec("ALTER TABLE api_calls ADD COLUMN simulated INTEGER NOT NULL DEFAULT 0");
+    } catch {
+      // already there
+    }
   }
 
   all<T = Row>(sql: string, ...params: SQLInputValue[]): T[] {

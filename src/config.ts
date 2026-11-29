@@ -51,11 +51,24 @@ const simulator = bool("SIMULATOR_ENABLED", false);
  * In simulator mode every Applink URL that is not set explicitly points at the
  * built-in simulated network, so the full HTTP path is exercised locally.
  */
-function serviceUrl(name: string, simPath: string): string | undefined {
-  const explicit = url(name);
-  if (explicit) return explicit;
+function simUrl(simPath: string): string | undefined {
   return simulator ? `http://127.0.0.1:${port}/sim/applink${simPath}` : undefined;
 }
+
+function serviceUrl(name: string, simPath: string): string | undefined {
+  return url(name) ?? simUrl(simPath);
+}
+
+/**
+ * Hybrid mode: the simulator is on AND real Applink URLs are configured.
+ * Real numbers then go to Applink, and the invented demo numbers
+ * (SIM_NUMBER_PATTERN) stay on the simulated network, so the public demo
+ * keeps working while the live integration runs.
+ */
+const hybrid =
+  simulator &&
+  ["APPLINK_SMS_SEND_URL", "APPLINK_SUBSCRIPTION_SEND_URL", "APPLINK_OTP_REQUEST_URL", "APPLINK_USSD_SEND_URL"].some((n) => url(n));
+const simNumberPattern = new RegExp(env("SIM_NUMBER_PATTERN", "^tel:880(19|14)000000\\d\\d$")!);
 
 export const config = {
   port,
@@ -68,6 +81,7 @@ export const config = {
   dashboardPassword: env("DASHBOARD_PASSWORD"),
 
   simulator,
+  hybrid,
 
   applink: {
     /** Never log these. Never send them to a client. */
@@ -100,6 +114,16 @@ export const config = {
       otpRequest: serviceUrl("APPLINK_OTP_REQUEST_URL", "/otp/request"),
       otpVerify: serviceUrl("APPLINK_OTP_VERIFY_URL", "/otp/verify"),
     },
+    /** Simulated network endpoints (simulator mode only). */
+    simEndpoints: {
+      smsSend: simUrl("/sms/send"),
+      ussdSend: simUrl("/ussd/send"),
+      subscriptionSend: simUrl("/subscription/send"),
+      subscriptionQueryBase: simUrl("/subscription/query-base"),
+      subscriptionChargingInfo: simUrl("/subscription/getSubscriberChargingInfo"),
+      otpRequest: simUrl("/otp/request"),
+      otpVerify: simUrl("/otp/verify"),
+    },
   },
 
   escalation: {
@@ -116,6 +140,17 @@ export const config = {
 
 export type ServiceName = keyof typeof config.applink.endpoints;
 
+/** Is this one of the invented demo numbers that lives on the simulated network? */
+export function isSimAddress(address: string): boolean {
+  if (!config.simulator) return false;
+  if (!config.hybrid) return true;
+  return simNumberPattern.test(address);
+}
+
+export function modeName(): "simulator" | "hybrid" | "applink" {
+  return config.hybrid ? "hybrid" : config.simulator ? "simulator" : "applink";
+}
+
 export function enabledServices(): ServiceName[] {
   return (Object.keys(config.applink.endpoints) as ServiceName[]).filter(
     (s) => config.applink.endpoints[s] !== undefined,
@@ -125,7 +160,7 @@ export function enabledServices(): ServiceName[] {
 /** Redacted view, safe to log at startup. */
 export function describeConfig(): Record<string, unknown> {
   return {
-    mode: config.simulator ? "simulator" : "applink",
+    mode: modeName(),
     applicationId: config.applink.applicationId,
     password: "***",
     enabledServices: enabledServices(),

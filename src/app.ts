@@ -2,7 +2,7 @@ import Fastify, { type FastifyInstance } from "fastify";
 import fastifyStatic from "@fastify/static";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { config } from "./config.ts";
+import { config, isSimAddress, modeName } from "./config.ts";
 import { Db } from "./db.ts";
 import { Bus, type Ctx } from "./context.ts";
 import { onApplinkCall } from "./applink/client.ts";
@@ -55,18 +55,20 @@ export async function buildApp(opts: { databasePath?: string; seed?: boolean; lo
     const empty = db.get<{ n: number }>("SELECT COUNT(*) AS n FROM people")!.n === 0;
     if (empty) {
       const members = seedDemo(db);
-      if (config.simulator) simMarkRegistered(members);
+      if (config.simulator) simMarkRegistered(members.filter(isSimAddress));
     }
   }
   if (config.simulator) {
     simMarkRegistered(
-      db.all<{ subscriber_id: string }>("SELECT subscriber_id FROM people WHERE subscription_status = 'REGISTERED'").map((r) => r.subscriber_id),
+      db.all<{ subscriber_id: string }>("SELECT subscriber_id FROM people WHERE subscription_status = 'REGISTERED'")
+        .map((r) => r.subscriber_id)
+        .filter(isSimAddress),
     );
   }
 
   onApplinkCall((c) => {
     db.run(
-      "INSERT INTO api_calls(service, status_code, status_detail, request_id, duration_ms, ok, summary) VALUES (?, ?, ?, ?, ?, ?, ?)",
+      "INSERT INTO api_calls(service, status_code, status_detail, request_id, duration_ms, ok, summary, simulated) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
       c.service,
       c.statusCode,
       c.statusDetail.slice(0, 200),
@@ -74,6 +76,7 @@ export async function buildApp(opts: { databasePath?: string; seed?: boolean; lo
       c.durationMs,
       c.ok ? 1 : 0,
       c.summary,
+      c.simulated ? 1 : 0,
     );
     bus.publish({ type: "api", summary: `${c.service} ${c.statusCode}` });
   });
@@ -96,7 +99,7 @@ export async function buildApp(opts: { databasePath?: string; seed?: boolean; lo
       })
       .catch(() => app.log.warn("could not look up the outbound IP"));
   }
-  app.get("/healthz", async () => ({ ok: true, mode: config.simulator ? "simulator" : "applink", egressIp }));
+  app.get("/healthz", async () => ({ ok: true, mode: modeName(), egressIp }));
 
   app.addHook("onClose", async () => db.close());
   return { app, ctx };

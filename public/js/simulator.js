@@ -158,7 +158,7 @@ setInterval(() => document.querySelectorAll("#latest [data-until]").forEach((el)
 async function init() {
   try {
     info = await api("/api/public/info");
-    document.getElementById("mode").textContent = info.mode === "simulator" ? "SIMULATOR" : "LIVE APPLINK";
+    document.getElementById("mode").textContent = info.mode === "simulator" ? "SIMULATOR" : info.mode === "hybrid" ? "SIMULATOR (live Applink also on)" : "LIVE APPLINK";
     const list = await api("/sim/phones");
     list.forEach((p) => phones.set(p.address, p));
     const byName = (n) => list.find((p) => p.name.startsWith(n))?.address;
