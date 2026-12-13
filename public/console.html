@@ -8,21 +8,24 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 </head>
 <body>
+  <a class="skip-link" href="#main">Skip to content</a>
   <header class="topbar">
-    <a class="logo" href="/">BipodMukti<span>Coordinator console</span></a>
+    <a class="logo" href="/">BipodMukti<span lang="bn">বিপদমুক্তি</span></a>
     <span class="pill" id="mode">…</span>
     <span class="pill" id="health" title="Applink Subscription base size, refreshed every 10 minutes">Applink …</span>
-    <nav>
-      <a href="/console" class="active">Console</a>
+    <nav aria-label="Main navigation">
+      <a href="/console" class="active" aria-current="page">Console</a>
       <a href="/simulator">Phone simulator</a>
       <a href="/join">Join</a>
     </nav>
   </header>
 
-  <main class="wrap">
-    <section class="stats" id="stats"></section>
+  <main class="wrap" id="main">
+    <div class="page-intro"><h1>Coordinator console</h1><p>Follow help requests, see who has responded and start a safety roll call.</p></div>
+    <p id="console-access" class="notice hidden">The coordinator console is restricted on the hosted carrier preview. <a href="/simulator">Try the phone simulator</a> to see the request timeline, or run <code>npm run demo</code> from the GitHub repository to try roll calls locally.</p>
+    <section class="stats" aria-label="Current activity" id="stats"></section>
 
-    <div class="grid">
+    <div class="grid" id="console-tools">
       <section>
         <div class="panel">
           <h2>Live requests <span class="right muted" id="howto"></span></h2>

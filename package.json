@@ -8,7 +8,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "start": "node src/server.ts",
+    "start": "node --env-file-if-exists=.env src/server.ts",
     "demo": "SIMULATOR_ENABLED=true ACK_TIMEOUT_SECONDS=45 SCHEDULER_TICK_SECONDS=2 DATABASE_PATH=data/demo.db node src/server.ts",
     "demo:reset": "rm -f data/demo.db data/demo.db-shm data/demo.db-wal",
     "dev": "SIMULATOR_ENABLED=true node --watch src/server.ts",

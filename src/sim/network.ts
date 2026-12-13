@@ -154,8 +154,9 @@ export function registerSimulator(app: FastifyInstance, ctx: Ctx): void {
       const requestId = platformId();
       const responses = targets.map((address: string) => {
         const p = phone(address);
-        const msg: SimSms = { id: nextId(), at: new Date().toISOString(), direction: "in", peer: shortcode, text: b.message, status: p.online ? "delivered" : "pending" };
-        if (p.online) p.sms.push(msg);
+        const wasOnline = p.online;
+        const msg: SimSms = { id: nextId(), at: new Date().toISOString(), direction: "in", peer: shortcode, text: b.message, status: wasOnline ? "delivered" : "pending" };
+        if (wasOnline) p.sms.push(msg);
         changed(p);
         if (b.deliveryStatusRequest === "1") {
           setTimeout(() => {
@@ -163,9 +164,9 @@ export function registerSimulator(app: FastifyInstance, ctx: Ctx): void {
               destinationAddress: p.address,
               timeStamp: stamp(),
               requestId,
-              deliveryStatus: p.online ? "DELIVERED" : "UNDELIVERABLE",
+              deliveryStatus: wasOnline ? "DELIVERED" : "UNDELIVERABLE",
             });
-          }, p.online ? 700 : 1500);
+          }, wasOnline ? 700 : 1500);
         }
         return { timeStamp: stamp(), address: p.address, messageId: platformId(), statusCode: "S1000", statusDetail: "Success" };
       });
@@ -373,7 +374,9 @@ export function registerSimulator(app: FastifyInstance, ctx: Ctx): void {
     reply.hijack();
     reply.raw.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache, no-transform", Connection: "keep-alive", "X-Accel-Buffering": "no" });
     reply.raw.write("retry: 3000\n\n");
-    const send = (address: string) => reply.raw.write(`data: ${JSON.stringify(view(phone(address)))}\n\n`);
+    const send = (address: string) => {
+      if (isSimAddress(address)) reply.raw.write(`data: ${JSON.stringify(view(phone(address)))}\n\n`);
+    };
     const beat = setInterval(() => reply.raw.write(": ping\n\n"), 20_000);
     simBus.on("phone", send);
     req.raw.on("close", () => {

@@ -9,7 +9,7 @@
  * incident timeline, so the console shows exactly who was told and who acted.
  */
 
-import { config } from "../config.ts";
+import { config, isSimAddress } from "../config.ts";
 import type { Ctx } from "../context.ts";
 import type { Db } from "../db.ts";
 import { nowIso, isoIn } from "../db.ts";
@@ -95,7 +95,8 @@ type Stage =
 
 function chainFor(db: Db, member: Person): Stage[] {
   const stages: Stage[] = contactsOf(db, member.id).map((contact) => ({ type: "guardian", contact }));
-  const volunteers = volunteersIn(db, member.area_id, member.id);
+  const volunteers = volunteersIn(db, member.area_id, member.id)
+    .filter((p) => isSimAddress(p.subscriber_id) === isSimAddress(member.subscriber_id));
   if (volunteers.length) stages.push({ type: "volunteers", people: volunteers });
   return stages;
 }
@@ -305,9 +306,10 @@ export function openMissing(ctx: Ctx, member: Person, rollCallId: number): Incid
 /* ── Replies from family and volunteers ───────────────────────────────── */
 
 function canRespond(db: Db, inc: Incident, person: Person): boolean {
-  if (contactsOf(db, inc.member_id, true).some((c) => c.guardian_id === person.id)) return true;
   const member = personById(db, inc.member_id);
-  if (person.is_volunteer && member && person.area_id === member.area_id) return true;
+  if (!member || isSimAddress(member.subscriber_id) !== isSimAddress(person.subscriber_id)) return false;
+  if (contactsOf(db, inc.member_id, true).some((c) => c.guardian_id === person.id)) return true;
+  if (person.is_volunteer && person.area_id === member.area_id) return true;
   return db.get("SELECT 1 FROM messages WHERE incident_id = ? AND person_id = ?", inc.id, person.id) !== undefined;
 }
 

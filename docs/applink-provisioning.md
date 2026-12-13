@@ -1,6 +1,20 @@
 # Applink provisioning sheet for BipodMukti
 
-## Current status (checked in the portal 29 Nov 2026)
+## Latest check (13 December 2026)
+
+The existing Render deployment answered the Subscription base-size call with `E1303`.
+The host reported egress `74.220.52.69`, while the allowed-host list shown in the
+approved application still had the original address. The field is read-only for
+the team. A WhatsApp request was sent to Applink support for the change and a
+stable provisioning option. The earlier `S1000` was recorded in November.
+
+The public [demo page](https://bipodmukti.onrender.com/demo) reports only the latest
+carrier response code and check time. At this stage the demo phones are simulated.
+After support confirms that the address is allowed, wait for the next scheduled
+base-size check or use **Check Applink** from a configured coordinator console.
+Keep a successful carrier check separate from handset delivery and OTP verification.
+
+## Original provisioning (checked in the portal 29 Nov 2026)
 
 | Item | Value |
 |---|---|
@@ -9,7 +23,7 @@
 | APIs on the app | SMS and Subscription (OTP based subscription allowed). USSD requested from Applink: every USSD keyword on service code 213 showed as unavailable in the portal |
 | SMS | shortcode `21213`, keyword `bipod` (`bm` was taken), MO and MT SMS enabled, receive URL `/api/applink/sms/receive`. Charging is ON: 2.00 BDT to the subscriber for each MO and each MT SMS (we created the app with no charging; the portal now shows this) |
 | Subscription | notification URL `/api/applink/subscription/notify`, notifications ON, OTP-based subscription ON, USSD subscription OFF, no free trial. Charging ON: 1.00 BDT daily to the subscriber. Broadcast limit 9999/day. Subscribe by SMS: `START BipodSafe` to 21213 (Applink, 29 Nov) |
-| Allowed hosts | `74.220.52.132,103.72.212.60` (Render Singapore and dev laptop; ranges are not supported) |
+| Allowed hosts | `74.220.52.132,103.72.212.60` (original Render and dev addresses; the portal accepts individual addresses) |
 | Whitelisted test number | `8801403098070` |
 | Read-only for us | number masking, advertisements and automatic content governance are ON; asked Applink to switch masking and ads off |
 | Callback host | `https://bipodmukti.onrender.com` |
@@ -23,7 +37,7 @@ What to enter at **user.applink.com.bd → API → Create New App**, and what to
    ```bash
    curl -4 https://api.ipify.org
    ```
-   Render publishes the outbound IP ranges for each region on the service's "Connect → Outbound" tab. Add all of them.
+   Render publishes the outbound IP ranges for each region on the service's "Connect → Outbound" tab. Ask Applink which stable host or supported range to provision. A single observed Render egress address can change.
 3. **Whitelisted test numbers** (Limited Production): the Banglalink SIMs used in the demo (member, two family contacts, one volunteer). Banglalink numbers start with 019 or 014.
 
 ## Basic details

@@ -7,7 +7,7 @@
  * home in a single dial.
  */
 
-import { config } from "../config.ts";
+import { config, isSimAddress } from "../config.ts";
 import type { Ctx } from "../context.ts";
 import { telFromTyped } from "../applink/address.ts";
 import {
@@ -109,8 +109,9 @@ function rootScreen(p: Person): string {
 }
 
 /** The exact consent wording shown on the USSD screen; stored with the opt-in. */
-function ussdConsent(): string {
-  return `Join BipodMukti (${clean(config.applink.subscriptionTerms, 30)}). Family gets an SMS when you check in. Stop: ${config.applink.keyword} STOP`;
+function ussdConsent(person: Person): string {
+  const terms = isSimAddress(person.subscriber_id) ? "simulated, no charges" : clean(config.applink.subscriptionTerms, 70);
+  return `Join BipodMukti (${terms}). Stop: ${config.applink.keyword} STOP`;
 }
 
 const JOIN_SCREEN = "BipodMukti: safety check-in for floods and cyclones.\n1 Join\n2 How it works\n0 Exit";
@@ -179,13 +180,13 @@ async function step(
         ctx.db.run("UPDATE people SET area_id = ? WHERE id = ?", areaId, person.id);
         return { reply: fin(`Area updated to ${clean(getArea(ctx.db, areaId)?.name, 30)}.`) };
       }
-      return { reply: cont(`${ussdConsent()}\n1 Yes, I agree\n2 No`), state: "JOIN_CONSENT", data: { ...data, areaId } };
+      return { reply: cont(`${ussdConsent(person)}\n1 Yes, I agree\n2 No`), state: "JOIN_CONSENT", data: { ...data, areaId } };
     }
 
     case "JOIN_CONSENT":
       if (key === "1") {
         ctx.db.run("UPDATE people SET area_id = ? WHERE id = ?", data.areaId ?? null, person.id);
-        await optIn(ctx, person, "ussd", ussdConsent());
+        await optIn(ctx, person, "ussd", ussdConsent(person));
         return { reply: cont("Joined. Enter a family member's mobile number (01XXXXXXXXX), or 0 to skip:"), state: "JOIN_CONTACT", data };
       }
       return { reply: fin("Not joined. Dial again any time.") };

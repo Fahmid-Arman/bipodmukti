@@ -1,3 +1,4 @@
+import { isSimAddress } from "../config.ts";
 import type { Ctx } from "../context.ts";
 import type { Db } from "../db.ts";
 import { displayNumber, numberForSms, telFromTyped } from "../applink/address.ts";
@@ -79,13 +80,15 @@ export function ensurePerson(db: Db, subscriberId: string, name = ""): Person {
 }
 
 export function contactsOf(db: Db, memberId: number, includeDeclined = false): ContactRow[] {
-  return db.all<ContactRow>(
+  const rows = db.all<ContactRow>(
     `SELECT c.*, g.name AS guardian_name, g.subscriber_id AS guardian_address
        FROM contacts c JOIN people g ON g.id = c.guardian_id
       WHERE c.member_id = ? ${includeDeclined ? "" : "AND c.status != 'declined'"}
       ORDER BY c.priority`,
     memberId,
   );
+  const simulated = isSimAddress(personById(db, memberId)?.subscriber_id ?? "");
+  return rows.filter((c) => isSimAddress(c.guardian_address) === simulated);
 }
 
 /** Members this person is a (non-declined) family contact for. */
@@ -127,7 +130,7 @@ export function addContact(
   relation = "",
 ): AddContactResult {
   const tel = telFromTyped(typedNumber);
-  if (!tel) return { ok: false, reason: "bad_number" };
+  if (!tel || isSimAddress(tel) !== isSimAddress(member.subscriber_id)) return { ok: false, reason: "bad_number" };
   if (tel === member.subscriber_id) return { ok: false, reason: "self" };
 
   const guardian = ensurePerson(ctx.db, tel, name);
@@ -173,9 +176,9 @@ export function answerInvites(ctx: Ctx, guardian: Person, accept: boolean): Pers
   );
   const members: Person[] = [];
   for (const row of pending) {
-    ctx.db.run("UPDATE contacts SET status = ? WHERE id = ?", accept ? "active" : "declined", row.id);
     const member = personById(ctx.db, row.member_id);
-    if (!member) continue;
+    if (!member || isSimAddress(member.subscriber_id) !== isSimAddress(guardian.subscriber_id)) continue;
+    ctx.db.run("UPDATE contacts SET status = ? WHERE id = ?", accept ? "active" : "declined", row.id);
     members.push(member);
     if (accept) {
       queueSms(ctx, {

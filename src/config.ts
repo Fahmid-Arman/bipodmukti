@@ -67,7 +67,15 @@ function serviceUrl(name: string, simPath: string): string | undefined {
  */
 const hybrid =
   simulator &&
-  ["APPLINK_SMS_SEND_URL", "APPLINK_SUBSCRIPTION_SEND_URL", "APPLINK_OTP_REQUEST_URL", "APPLINK_USSD_SEND_URL"].some((n) => url(n));
+  [
+    "APPLINK_SMS_SEND_URL",
+    "APPLINK_USSD_SEND_URL",
+    "APPLINK_SUBSCRIPTION_SEND_URL",
+    "APPLINK_SUBSCRIPTION_QUERY_BASE_URL",
+    "APPLINK_SUBSCRIPTION_CHARGING_INFO_URL",
+    "APPLINK_OTP_REQUEST_URL",
+    "APPLINK_OTP_VERIFY_URL",
+  ].some((n) => url(n));
 const simNumberPattern = new RegExp(env("SIM_NUMBER_PATTERN", "^tel:880(19|14)000000\\d\\d$")!);
 
 export const config = {
@@ -85,6 +93,7 @@ export const config = {
 
   simulator,
   hybrid,
+  livePreview: hybrid && !env("DASHBOARD_PASSWORD"),
 
   applink: {
     /** Never log these. Never send them to a client. */
@@ -104,7 +113,7 @@ export const config = {
     /** Allow the tel:all broadcast for whole-base roll calls. */
     allowBroadcast: bool("APPLINK_ALLOW_BROADCAST", false),
     /** Price disclosure shown before any subscription. */
-    subscriptionTerms: env("SUBSCRIPTION_TERMS", "1 BDT/day; SMS may be charged")!,
+    subscriptionTerms: env("SUBSCRIPTION_TERMS", "BDT 1/day subscription; BDT 2 per sent or received SMS")!,
     endpoints: {
       smsSend: serviceUrl("APPLINK_SMS_SEND_URL", "/sms/send"),
       ussdSend: serviceUrl("APPLINK_USSD_SEND_URL", "/ussd/send"),

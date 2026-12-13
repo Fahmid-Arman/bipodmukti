@@ -3,65 +3,73 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>BipodMukti</title>
-  <meta name="description" content="Safety check-ins for basic phones during floods and cyclones in Bangladesh. Built on Applink SMS, USSD, Subscription and OTP.">
+  <title>BipodMukti | Safety check-ins for basic phones</title>
+  <meta name="description" content="A family check-in and roll-call prototype for floods and cyclones in Bangladesh.">
+  <meta name="theme-color" content="#f7f4eb">
   <link rel="stylesheet" href="/css/app.css">
 </head>
 <body>
+  <a class="skip-link" href="#main">Skip to content</a>
   <header class="topbar">
-    <a class="logo" href="/">BipodMukti<span>বিপদমুক্তি</span></a>
-    <nav>
-      <a href="/console">Coordinator console</a>
+    <a class="logo" href="/" aria-label="BipodMukti home">BipodMukti<span lang="bn">বিপদমুক্তি</span></a>
+    <nav aria-label="Main navigation">
       <a href="/simulator">Phone simulator</a>
+      <a href="/console">Coordinator console</a>
       <a href="/join">Join</a>
     </nav>
   </header>
 
-  <main class="wrap">
-    <section class="hero">
-      <h1>"I am safe." From any phone, with no internet.</h1>
-      <p>When floods and cyclones hit, mobile data fails first and families panic. BipodMukti lets a person check in from a basic phone with one USSD dial or one SMS. Their family gets an SMS at once. If someone needs help and nobody replies, BipodMukti moves to the next family member, then to local volunteers, until a person confirms they are handling it.</p>
-      <div class="actions">
-        <a class="btn" href="/simulator">Try it on the phone simulator</a>
-        <a class="btn ghost" href="/console">Open the coordinator console</a>
+  <main class="wrap landing" id="main">
+    <section class="hero" aria-labelledby="headline">
+      <div class="hero-copy">
+        <p class="eyebrow">Bangladesh · Flood and cyclone response</p>
+        <h1 id="headline">A simple way to say <em>“I’m safe.”</em></h1>
+        <p class="hero-lead">BipodMukti helps families check in during floods and cyclones with a basic phone. A short SMS or USSD menu tells loved ones who is safe and who needs help.</p>
+        <div class="actions">
+          <a class="btn" href="/simulator">Try the phone simulator <span aria-hidden="true">↗</span></a>
+          <a class="btn ghost" href="#how-it-works">How it works</a>
+        </div>
+        <p class="hero-note">The interactive demo uses fictional people and simulated phones.</p>
+      </div>
+      <figure class="hero-photo">
+        <img src="/images/river-check-in.webp" alt="Illustration of a woman holding a basic phone beside a river in Bangladesh." width="1344" height="1008" fetchpriority="high">
+      </figure>
+    </section>
+
+    <section class="workflow" id="how-it-works" aria-labelledby="workflow-heading">
+      <div class="section-heading">
+        <h2 id="workflow-heading">From check-in to response</h2>
+        <p>Families can see who is responding. Coordinators can follow up when someone stays silent.</p>
+      </div>
+      <div class="workflow-grid">
+        <article>
+          <h3>Check in from a basic phone</h3>
+          <p>Send <code>BIPOD SAFE</code> or <code>BIPOD HELP</code> in the demo. The USSD menu also lets you choose a shelter or ask for specific help.</p>
+        </article>
+        <article>
+          <h3>Reach the next person</h3>
+          <p>If an alert fails or goes unanswered, it moves to the next contact, then to volunteers. A reply like <code>BIPOD OK H42</code> confirms who is responding.</p>
+        </article>
+        <article>
+          <h3>Run an area roll call</h3>
+          <p>After a warning, coordinators can request check-ins and see who is safe, who needs help and whose family should be contacted.</p>
+        </article>
       </div>
     </section>
 
-    <section class="cards">
-      <div class="panel">
-        <h3>1. Check in</h3>
-        <p>Dial <b><code id="u1">*213*55#</code></b> and press 1 for SAFE or 2 for HELP, or send <code id="k1">BIPOD SAFE</code> / <code>BIPOD HELP rescue</code> to <code id="s1">21213</code>. Works on any Banglalink phone.</p>
+    <section class="integration" aria-labelledby="integration-heading">
+      <div>
+        <p class="eyebrow">AppQuest 2.0</p>
+        <h2 id="integration-heading">Built with Applink</h2>
       </div>
-      <div class="panel">
-        <h3>2. Family is told</h3>
-        <p>Up to three family contacts, in order. Each help alert has a short reference like <span class="ref">H42</span>. The contact replies <code>BIPOD OK H42</code> to say "I am handling it".</p>
-      </div>
-      <div class="panel">
-        <h3>3. Nobody is forgotten</h3>
-        <p>No reply in time, or the SMS fails? The next contact is alerted, then local volunteers. After a warning, coordinators run a roll call for a whole area and see who has not answered.</p>
-      </div>
+      <p>SMS carries alerts and replies. USSD provides the phone menu, and Subscription and OTP support onboarding. The simulator exercises these flows without sending carrier messages.</p>
+      <a href="/demo">Watch the demo <span aria-hidden="true">↗</span></a>
     </section>
 
-    <section class="panel">
-      <h2>Built on Applink</h2>
-      <table>
-        <tr><th>Applink API</th><th>What BipodMukti uses it for</th></tr>
-        <tr><td><b>USSD</b></td><td>Check-in menu on basic phones: SAFE, HELP (rescue, medical, food), moving to shelter, family contacts, join and leave. One-dial shortcut: <code>*213*55*1*1#</code> = safe at home.</td></tr>
-        <tr><td><b>SMS</b></td><td>Help alerts, acknowledgements, roll calls and receipts (MT); replies like <code>BIPOD OK H42</code> (MO); delivery reports to skip a contact whose phone is off.</td></tr>
-        <tr><td><b>Subscription</b></td><td>Opt-in with recorded consent, opt-out with <code>BIPOD STOP</code>, a local mirror fed by subscriber notifications, base size as a health check.</td></tr>
-        <tr><td><b>OTP</b></td><td>Web sign-up for family members and NGO staff: verify the number and activate the subscription.</td></tr>
-      </table>
-    </section>
-
-    <footer>BipodMukti by Code Karkhana for AppQuest 2.0. Demo data only: every name and number in the simulator is invented. In an emergency, call 999.</footer>
+    <footer class="site-footer">
+      <span>BipodMukti · Code Karkhana</span>
+      <span>Applink Innovation Hackathon submission</span>
+    </footer>
   </main>
-  <script src="/js/common.js"></script>
-  <script>
-    BM.api("/api/public/info").then((i) => {
-      document.getElementById("u1").textContent = i.ussdCode;
-      document.getElementById("k1").textContent = `${i.keyword} SAFE`;
-      document.getElementById("s1").textContent = i.shortcode;
-    }).catch(() => {});
-  </script>
 </body>
 </html>

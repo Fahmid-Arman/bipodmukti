@@ -7,35 +7,36 @@
   <link rel="stylesheet" href="/css/app.css">
 </head>
 <body>
+  <a class="skip-link" href="#main">Skip to content</a>
   <header class="topbar">
-    <a class="logo" href="/">BipodMukti<span>Join</span></a>
-    <nav>
+    <a class="logo" href="/">BipodMukti<span lang="bn">বিপদমুক্তি</span></a>
+    <nav aria-label="Main navigation">
       <a href="/console">Console</a>
       <a href="/simulator">Phone simulator</a>
-      <a href="/join" class="active">Join</a>
+      <a href="/join" class="active" aria-current="page">Join</a>
     </nav>
   </header>
 
-  <main class="wrap" style="max-width:560px">
+  <main class="wrap join" id="main">
     <div class="panel">
-      <h1 style="font-size:1.4rem">Join BipodMukti</h1>
-      <p class="muted">For family members who use the web. People on basic phones can join by dialling <b id="ussd">the USSD code</b>.</p>
+      <div class="page-intro"><h1>Join BipodMukti</h1></div>
+      <p class="muted" id="join-details">Verify your mobile number before adding family contacts.</p>
 
       <form id="step1">
         <label for="name">Your name</label>
-        <input id="name" maxlength="30" required placeholder="e.g. Rahima Begum">
+        <input id="name" autocomplete="name" maxlength="30" required placeholder="e.g. Rahima Begum">
         <label for="number">Mobile number (Banglalink)</label>
-        <input id="number" inputmode="tel" required placeholder="019XXXXXXXX">
+        <input id="number" autocomplete="tel" inputmode="tel" required placeholder="019XXXXXXXX">
         <label for="area">Your area</label>
         <select id="area"></select>
         <p class="muted" id="consent" style="font-size:.88rem"></p>
-        <div class="actions"><button class="btn" type="submit">Send me a code</button></div>
+        <div class="actions"><button class="btn" type="submit" disabled>Send me a code</button></div>
       </form>
 
       <form id="step2" class="hidden">
         <p id="sentTo"></p>
         <label for="otp">Code from the SMS</label>
-        <input id="otp" inputmode="numeric" maxlength="8" required placeholder="6-digit code">
+        <input id="otp" autocomplete="one-time-code" inputmode="numeric" maxlength="8" required placeholder="6-digit code">
         <div class="actions"><button class="btn" type="submit">Verify and join</button><button class="btn ghost" type="button" id="restart">Start again</button></div>
       </form>
 
@@ -47,9 +48,9 @@
         <div class="actions"><button class="btn" type="submit">Save contacts</button></div>
       </form>
 
-      <div id="msg" style="margin-top:12px"></div>
+      <div id="msg" role="status" style="margin-top:12px"></div>
     </div>
-    <p class="muted" style="font-size:.82rem;text-align:center">Your number is verified through Applink OTP. We store only what we need to alert your family.</p>
+    <p class="muted" style="font-size:.82rem;text-align:center"><a href="/simulator">Open the phone simulator</a></p>
   </main>
 
   <script src="/js/common.js"></script>

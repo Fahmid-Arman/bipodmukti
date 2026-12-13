@@ -75,7 +75,11 @@ function str(value: unknown, fallback = ""): string {
 /** Demo numbers go to the simulated network; everything else to Applink. */
 function endpointFor(service: ServiceName, route?: string[]): string | undefined {
   const toSim = config.simulator && route !== undefined && route.length > 0 && route.every(isSimAddress);
-  return toSim ? config.applink.simEndpoints[service] : config.applink.endpoints[service];
+  if (toSim) return config.applink.simEndpoints[service];
+  if (config.livePreview && service !== "subscriptionQueryBase") return undefined;
+  const endpoint = config.applink.endpoints[service];
+  if (config.hybrid && route?.length && endpoint === config.applink.simEndpoints[service]) return undefined;
+  return endpoint;
 }
 
 async function post<T>(

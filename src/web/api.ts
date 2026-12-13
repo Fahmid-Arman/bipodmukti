@@ -4,7 +4,7 @@
 
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { config, enabledServices, modeName } from "../config.ts";
+import { config, enabledServices, isSimAddress, modeName } from "../config.ts";
 import type { Ctx } from "../context.ts";
 import type { Db } from "../db.ts";
 import { nowIso } from "../db.ts";
@@ -34,11 +34,16 @@ export function allow(db: Db, key: string, limit: number, windowMs: number): boo
 
 function consoleAuth(req: FastifyRequest, reply: FastifyReply): boolean {
   const password = config.dashboardPassword;
-  if (!password) return true;
+  if (!password) {
+    if (modeName() === "simulator") return true;
+    reply.code(503).send({ error: "The coordinator console requires a password on a carrier-connected server. Use the phone simulator to try the demo." });
+    return false;
+  }
   const header = req.headers.authorization ?? "";
   if (header.startsWith("Basic ")) {
     const decoded = Buffer.from(header.slice(6), "base64").toString("utf8");
-    const given = decoded.slice(decoded.indexOf(":") + 1);
+    const delimiter = decoded.indexOf(":");
+    const given = delimiter === -1 ? "" : decoded.slice(delimiter + 1);
     const a = Buffer.from(given);
     const b = Buffer.from(password);
     if (a.length === b.length && timingSafeEqual(a, b)) return true;
@@ -184,14 +189,39 @@ export function registerApi(app: FastifyInstance, ctx: Ctx): void {
     keyword: config.applink.keyword,
     shortcode: config.applink.shortcode,
     ussdCode: config.applink.ussdCode,
-    terms: config.applink.subscriptionTerms,
-    consentText: consentText(),
+    terms: modeName() === "simulator" ? "No charges in the simulator" : config.applink.subscriptionTerms,
+    consentText: modeName() === "simulator" ? "This demo uses simulated messages and has no charges." : consentText(),
+    demoOnly: config.livePreview,
     areas: areas(db).map((a) => ({ id: a.id, name: a.name, district: a.district })),
   }));
 
-  /* console (guarded when DASHBOARD_PASSWORD is set) */
+  // Publish only the recorded carrier status, never subscriber or console data.
+  app.get("/api/public/carrier", async () => {
+    const remote = db.get<{ at: string; statusCode: string }>(
+      `SELECT at, status_code AS statusCode FROM api_calls
+        WHERE service = 'subscriptionQueryBase' AND simulated = 0 ORDER BY id DESC LIMIT 1`,
+    );
+    return { checkedAt: remote?.at ?? null, statusCode: remote?.statusCode ?? null };
+  });
+
+  if (config.simulator) {
+    app.get<{ Querystring: { phones?: string } }>("/sim/latest", async (req) => {
+      const addresses = String(req.query.phones ?? "").split(",").slice(0, 6).filter(isSimAddress);
+      if (addresses.length === 0) return null;
+      const incident = db.get<Incident>(
+        `SELECT i.* FROM incidents i JOIN people p ON p.id = i.member_id
+          WHERE p.subscriber_id IN (${addresses.map(() => "?").join(", ")}) ORDER BY i.id DESC LIMIT 1`,
+        ...addresses,
+      );
+      return incident ? incidentView(db, incident) : null;
+    });
+  }
+
+  /* Coordinator access is required on carrier-connected servers. */
   app.addHook("onRequest", async (req, reply) => {
-    if (req.url.startsWith("/api/console") || req.url === "/console" || req.url.startsWith("/console.html")) {
+    const path = req.url.split("?")[0];
+    if (/^\/(?:api\/console(?:\/|$)|console(?:\.html)?\/?$)/.test(path)) {
+      if (config.livePreview && !path.startsWith("/api/")) return;
       if (!consoleAuth(req, reply)) return reply;
     }
   });
@@ -255,6 +285,7 @@ export function registerApi(app: FastifyInstance, ctx: Ctx): void {
 
   app.post("/api/console/health", async () => refreshBaseSize(ctx));
 
+
   // Live diagnostics: one real Applink call to a whitelisted test SIM
   // (TEST_NUMBERS only), returning Applink's exact answer.
   app.post<{ Body: { number?: string; action?: string } }>("/api/console/test", async (req, reply) => {
@@ -267,7 +298,7 @@ export function registerApi(app: FastifyInstance, ctx: Ctx): void {
       : action === "charging-info" ? await getChargingInfo([tel])
       : action === "otp" ? await requestOtp(tel)
       : await sendSms([tel], `BipodMukti test: Applink SMS works. To join, send BIPOD JOIN to ${config.applink.shortcode}.`);
-    return { action, statusCode: res.statusCode, statusDetail: res.statusDetail, requestId: res.requestId ?? null, body: res.body };
+    return { action, statusCode: res.statusCode, statusDetail: res.statusDetail, requestId: res.requestId ?? null };
   });
 
   // Which public IP(s) this server's outbound traffic uses. Applink's allowed
@@ -311,6 +342,9 @@ export function registerApi(app: FastifyInstance, ctx: Ctx): void {
   app.post<{ Body: { name?: string; number?: string; areaId?: string } }>("/api/join/start", async (req, reply) => {
     const tel = telFromTyped(String(req.body?.number ?? ""));
     if (!tel) return bad(reply, 400, "Enter a Bangladesh mobile number like 019XXXXXXXX.");
+    if (config.livePreview && !isSimAddress(tel)) {
+      return bad(reply, 403, "This public preview only accepts demo numbers, such as 01900000091.");
+    }
     const areaId = req.body?.areaId && areas(db).some((a) => a.id === req.body?.areaId) ? req.body.areaId : null;
     if (!allow(db, `otp-ip:${req.ip}`, 10, 3600_000) || !allow(db, `otp-num:${tel}`, 3, 900_000)) {
       return bad(reply, 429, "Too many codes requested. Please wait 15 minutes.");
@@ -324,7 +358,7 @@ export function registerApi(app: FastifyInstance, ctx: Ctx): void {
         appCode: `${config.publicBaseUrl}/join`,
       });
     } catch (err) {
-      if (err instanceof ServiceNotConfiguredError) return bad(reply, 503, "Web sign-up is not enabled yet. Dial the USSD code instead.");
+      if (err instanceof ServiceNotConfiguredError) return bad(reply, 503, "Web sign-up is unavailable for this number. Try the phone simulator.");
       throw err;
     }
     if (!res.ok || !res.body.referenceNo) {

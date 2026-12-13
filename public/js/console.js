@@ -1,7 +1,7 @@
 /* Coordinator console: live requests, roll calls, areas, Applink activity. */
 
 const { esc, api, time, ago, left } = BM;
-let overviewData = null;
+
 let map = null;
 let markers = [];
 
@@ -73,7 +73,7 @@ function renderStats(o) {
   const h = document.getElementById("health");
   h.textContent = code ? `Applink ${code}${base !== undefined ? ` · base ${base}` : ""}` : "Applink: not checked";
   h.className = `pill ${code === "S1000" ? "" : code ? "bad" : ""}`;
-  document.getElementById("howto").innerHTML = `USSD <code>${esc(o.ussdCode)}</code> · SMS <code>${esc(o.keyword)} SAFE</code> / <code>${esc(o.keyword)} HELP</code> to <code>${esc(o.shortcode)}</code>`;
+  document.getElementById("howto").textContent = o.mode === "simulator" ? "Simulated requests" : "Coordinator view";
 
   const sel = document.getElementById("rcArea");
   if (!sel.options.length) {
@@ -148,7 +148,6 @@ async function refresh() {
       api("/api/console/rollcalls"),
       api("/api/console/activity"),
     ]);
-    overviewData = o;
     renderStats(o);
     renderIncidents(inc);
     renderRollCalls(rc);
@@ -211,7 +210,21 @@ setInterval(() => {
   document.querySelectorAll("[data-rc]").forEach((el) => { el.textContent = left(el.dataset.rc); });
 }, 1000);
 
-const refreshSoon = BM.debounce(refresh, 250);
-BM.stream("/api/console/stream", refreshSoon);
-setInterval(refresh, 15000);
-refresh();
+async function init() {
+  try {
+    const info = await api("/api/public/info");
+    if (info.demoOnly) {
+      document.getElementById("console-access").classList.remove("hidden");
+      document.getElementById("console-tools").hidden = true;
+      document.getElementById("mode").textContent = "Restricted";
+      document.getElementById("health").hidden = true;
+      return;
+    }
+    BM.stream("/api/console/stream", BM.debounce(refresh, 250));
+    setInterval(refresh, 15000);
+    await refresh();
+  } catch (error) {
+    document.getElementById("incidents").textContent = error.message;
+  }
+}
+void init();
