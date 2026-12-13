@@ -253,5 +253,4 @@ footer { color: var(--muted); font-size: 0.82rem; text-align: center; padding: 2
 
 [hidden] { display: none !important; }
 .demo-page { max-width: 1050px; }
-.demo-page video { display: block; width: 100%; aspect-ratio: 16 / 9; background: var(--ink); border-radius: var(--radius); }
 .carrier-result { margin: 18px 0 0; }

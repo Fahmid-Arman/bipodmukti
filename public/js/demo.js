@@ -11,4 +11,4 @@ BM.api("/api/public/carrier").then(({ checkedAt, statusCode }) => {
   }[statusCode] || "See the repository for integration details.";
   statusLine.textContent = `Live Applink Subscription check · ${statusCode} · ${date} Bangladesh time. ${result}`;
   statusLine.hidden = false;
-}).catch(() => { /* The recording is still available if the latest carrier check is missing. */ });
+}).catch(() => { /* The simulator is still available if the latest carrier check is missing. */ });

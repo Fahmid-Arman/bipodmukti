@@ -18,15 +18,17 @@
   <main class="wrap demo-page" id="main">
     <div class="page-intro">
       <h1>AppQuest demo</h1>
-      <p>Follow a simulated help request, family acknowledgement and safety roll call.</p>
+      <p>Follow a simulated help request and see the latest Applink carrier check.</p>
     </div>
-    <video controls playsinline preload="metadata" aria-label="BipodMukti demo video">
-      <source src="https://github.com/Fahmid-Arman/bipodmukti/releases/download/appquest-2.0/BipodMukti_AppQuest_Demo.mp4" type="video/mp4">
-    </video>
-    <div class="actions">
-      <a class="btn" href="/simulator">Try the simulator</a>
-      <a class="btn ghost" href="https://github.com/Fahmid-Arman/bipodmukti/releases/download/appquest-2.0/BipodMukti_AppQuest_Demo.mp4">Download video</a>
-    </div>
+    <section class="panel" aria-labelledby="demo-steps">
+      <h2 id="demo-steps">Try the alert flow</h2>
+      <ol>
+        <li>Switch off Karim’s virtual phone.</li>
+        <li>Dial on Rahima’s phone and choose 2 for help, 1 for rescue, and 2 for the shelter.</li>
+        <li>Watch the alert move to Rina. Use her <b>BIPOD OK</b> button to acknowledge the request.</li>
+      </ol>
+      <div class="actions"><a class="btn" href="/simulator">Open the phone simulator</a></div>
+    </section>
     <p id="carrier-result" class="carrier-result muted" role="status" hidden></p>
     <footer>BipodMukti · Code Karkhana · AppQuest 2.0</footer>
   </main>

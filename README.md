@@ -15,12 +15,12 @@ When a flood or cyclone disrupts mobile data, BipodMukti lets a person check in 
 ## AppQuest 2.0 submission
 
 - [Interactive phone simulator](https://bipodmukti.onrender.com/simulator)
-- [English demo video and live Applink status](https://bipodmukti.onrender.com/demo)
-- [Proposal and downloadable video](https://github.com/Fahmid-Arman/bipodmukti/releases/tag/appquest-2.0)
+- [Demo walkthrough and live Applink status](https://bipodmukti.onrender.com/demo)
+- [AppQuest proposal](https://github.com/Fahmid-Arman/bipodmukti/releases/tag/appquest-2.0)
 
 **Try the simulator.** Switch off Karim’s phone. Dial on Rahima’s phone and choose **2 → 1 → 2**. The delivery report moves the alert to Rina. Press Rina’s **BIPOD OK** button and see the request marked as handled. Run locally to try the coordinator roll call and OTP setup.
 
-**Carrier status as of 13 December 2026.** Applink approved BipodSafe for Limited Production testing. The team recorded an earlier `S1000` from Subscription base size. The current Render service reports `E1303` because its outbound address is outside the app’s allowlist. Applink support was asked to update the read-only setting. Live SMS and OTP onboarding still need handset verification. The code `*213*55#` is a simulator code while live USSD provisioning is pending. The recorded user flows use the simulated network.
+**Carrier status as of 13 December 2026.** Applink approved BipodSafe for Limited Production testing. The team recorded an earlier `S1000` from Subscription base size. The current Render service reports `E1303` because its outbound address is outside the app’s allowlist. Applink support was asked to update the read-only setting. Live SMS and OTP onboarding still need handset verification. The code `*213*55#` is a simulator code while live USSD provisioning is pending. The public demo uses the simulated network.
 
 ## How it works
 
@@ -81,7 +81,7 @@ npm ci
 npm run demo        # simulator mode on http://localhost:3000, 45-second escalation timer
 ```
 
-- `/` overview, `/console` coordinator console, `/simulator` virtual basic phones, `/join` web sign-up with OTP, and `/demo` submission video.
+- `/` overview, `/console` coordinator console, `/simulator` virtual basic phones, `/join` web sign-up with OTP, and `/demo` demo walkthrough and carrier status.
 - To try demo sign-up, add a fictional number such as `01900000091` in the simulator and use that number in `/join`. The code appears in the virtual handset.
 - Simulator mode replaces Applink with a built-in simulated network that answers on the same paths with the same request checks, and posts the same callbacks back. All demo names and numbers are invented test data.
 
@@ -122,7 +122,7 @@ Storage is SQLite (Node’s built-in `node:sqlite`). Escalation timers, roll-cal
 ## Disclosure
 
 - **Built during AppQuest 2.0** (started 22 November 2026). No code, design or assets from before the hackathon.
-- **AI tools:** we used Claude (Anthropic) through Claude Code as a coding assistant for code, tests and documentation, ChatGPT for brainstorming, and Codex for completion, design and verification. The landing illustration was generated with OpenAI ImageGen. The English demo uses synthesized macOS narration.
+- **AI tools:** we used Claude (Anthropic) through Claude Code as a coding assistant for code, tests and documentation, ChatGPT for brainstorming, and Codex for completion, design and verification. The landing illustration was generated with OpenAI ImageGen.
 - **Applink as a Skill** (hSenid Mobile) was used as reference documentation for the API contract, and its mock server and callback test script were run locally to test our integration. None of its files are copied into this repository.
 - **Open-source libraries:** Fastify and @fastify/static (MIT), Leaflet (BSD-2-Clause, loaded from cdnjs), OpenStreetMap tiles (© OpenStreetMap contributors).
 - Applink, hSenid Mobile and Banglalink are trademarks of their owners and are named here only to describe the integration.

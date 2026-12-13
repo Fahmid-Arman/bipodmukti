@@ -24,7 +24,7 @@ Keep a successful carrier check separate from handset delivery and OTP verificat
 | SMS | shortcode `21213`, keyword `bipod` (`bm` was taken), MO and MT SMS enabled, receive URL `/api/applink/sms/receive`. Charging is ON: 2.00 BDT to the subscriber for each MO and each MT SMS (we created the app with no charging; the portal now shows this) |
 | Subscription | notification URL `/api/applink/subscription/notify`, notifications ON, OTP-based subscription ON, USSD subscription OFF, no free trial. Charging ON: 1.00 BDT daily to the subscriber. Broadcast limit 9999/day. Subscribe by SMS: `START BipodSafe` to 21213 (Applink, 29 Nov) |
 | Allowed hosts | `74.220.52.132,103.72.212.60` (original Render and dev addresses; the portal accepts individual addresses) |
-| Whitelisted test number | `8801403098070` |
+| Whitelisted test SIM | One Banglalink team SIM, listed in the Applink portal |
 | Read-only for us | number masking, advertisements and automatic content governance are ON; asked Applink to switch masking and ads off |
 | Callback host | `https://bipodmukti.onrender.com` |
 
