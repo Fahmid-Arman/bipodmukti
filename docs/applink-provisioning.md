@@ -1,18 +1,20 @@
 # Applink provisioning sheet for BipodMukti
 
-## Latest check (13 December 2026)
+## Verified carrier access on 16 December 2026
 
-The existing Render deployment answered the Subscription base-size call with `E1303`.
-The host reported egress `74.220.52.69`, while the allowed-host list shown in the
-approved application still had the original address. The field is read-only for
-the team. A WhatsApp request was sent to Applink support for the change and a
-stable provisioning option. The earlier `S1000` was recorded in November.
+During the 13 December check, the provider returned `E1303` because Render’s
+outbound IPv4 was outside the approved application’s allowlist. Applink support
+confirmed that the portal field is read-only for Service Providers and said it
+was adding `74.220.52.69` while retaining the existing addresses.
 
-The public [demo page](https://bipodmukti.onrender.com/demo) reports only the latest
-carrier response code and check time. At this stage the demo phones are simulated.
-After support confirms that the address is allowed, wait for the next scheduled
-base-size check or use **Check Applink** from a configured coordinator console.
-Keep a successful carrier check separate from handset delivery and OTP verification.
+The deployed server’s 16 December checks from `74.220.52.69` returned `S1000`
+from the live Subscription base-size API. The [demo page](https://bipodmukti.onrender.com/demo)
+shows the latest logged carrier response and its time. The handset workflow
+shown in the public demo uses the simulated network.
+
+Applink support recommends provisioning a static IPv4 address for sustained
+carrier use. This Render deployment can use a different address later. If
+`E1303` returns, compare the current Render egress with the provisioned allowlist.
 
 ## Original provisioning (checked in the portal 29 Nov 2026)
 

@@ -9,7 +9,11 @@
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="topbar">
-    <a class="logo" href="/">BipodMukti<span lang="bn">বিপদমুক্তি</span></a>
+    <a class="logo" href="/" aria-label="BipodMukti home">
+      <span class="logo-mark"><img src="/images/bipodmukti-logo.webp" width="480" height="480" alt=""></span>
+      <span>BipodMukti</span>
+      <span class="logo-bn" lang="bn">বিপদমুক্তি</span>
+    </a>
     <nav aria-label="Main navigation">
       <a href="/simulator">Phone simulator</a>
       <a href="https://github.com/Fahmid-Arman/bipodmukti">GitHub</a>
@@ -20,6 +24,7 @@
       <h1>AppQuest demo</h1>
       <p>Follow a simulated help request and see the latest Applink carrier check.</p>
     </div>
+    <p id="carrier-result" class="carrier-result muted" role="status" hidden></p>
     <section class="panel" aria-labelledby="demo-steps">
       <h2 id="demo-steps">Try the alert flow</h2>
       <ol>
@@ -29,7 +34,6 @@
       </ol>
       <div class="actions"><a class="btn" href="/simulator">Open the phone simulator</a></div>
     </section>
-    <p id="carrier-result" class="carrier-result muted" role="status" hidden></p>
     <footer>BipodMukti · Code Karkhana · AppQuest 2.0</footer>
   </main>
   <script src="/js/common.js"></script>

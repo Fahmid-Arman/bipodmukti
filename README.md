@@ -16,11 +16,11 @@ When a flood or cyclone disrupts mobile data, BipodMukti lets a person check in 
 
 - [Interactive phone simulator](https://bipodmukti.onrender.com/simulator)
 - [Demo walkthrough and live Applink status](https://bipodmukti.onrender.com/demo)
-- [AppQuest proposal](https://github.com/Fahmid-Arman/bipodmukti/releases/tag/appquest-2.0)
+- [AppQuest proposal](https://github.com/Fahmid-Arman/bipodmukti/releases/tag/appquest-2.0-final)
 
 **Try the simulator.** Switch off Karim’s phone. Dial on Rahima’s phone and choose **2 → 1 → 2**. The delivery report moves the alert to Rina. Press Rina’s **BIPOD OK** button and see the request marked as handled. Run locally to try the coordinator roll call and OTP setup.
 
-**Carrier status as of 13 December 2026.** Applink approved BipodSafe for Limited Production testing. The team recorded an earlier `S1000` from Subscription base size. The current Render service reports `E1303` because its outbound address is outside the app’s allowlist. Applink support was asked to update the read-only setting. Live SMS and OTP onboarding still need handset verification. The code `*213*55#` is a simulator code while live USSD provisioning is pending. The public demo uses the simulated network.
+**Carrier status as of 16 December 2026.** BipodSafe is approved for Limited Production testing. After Applink support took up the allowlist request, the deployed server’s live Subscription base-size API returned `S1000` from Render’s current outbound address. The demo page shows the latest response and its time. Live SMS and OTP onboarding still need handset verification. The public demo uses the simulated network, including the `*213*55#` USSD code.
 
 ## How it works
 
@@ -122,7 +122,7 @@ Storage is SQLite (Node’s built-in `node:sqlite`). Escalation timers, roll-cal
 ## Disclosure
 
 - **Built during AppQuest 2.0** (started 22 November 2026). No code, design or assets from before the hackathon.
-- **AI tools:** we used Claude (Anthropic) through Claude Code as a coding assistant for code, tests and documentation, ChatGPT for brainstorming, and Codex for completion, design and verification. The landing illustration was generated with OpenAI ImageGen.
+- **AI tools:** we used Claude (Anthropic) through Claude Code as a coding assistant for code, tests and documentation, ChatGPT for brainstorming, and Codex for completion, design and verification. The landing illustration was generated with OpenAI ImageGen. The project logo was supplied by the team.
 - **Applink as a Skill** (hSenid Mobile) was used as reference documentation for the API contract, and its mock server and callback test script were run locally to test our integration. None of its files are copied into this repository.
 - **Open-source libraries:** Fastify and @fastify/static (MIT), Leaflet (BSD-2-Clause, loaded from cdnjs), OpenStreetMap tiles (© OpenStreetMap contributors).
 - Applink, hSenid Mobile and Banglalink are trademarks of their owners and are named here only to describe the integration.
